@@ -93,14 +93,19 @@ button.g .rp,.tabs button:not(.on) .rp,.seg button:not(.on) .rp,.mc .rp,summary 
     <button class="rip" id="lb" style="width:100%">Log In</button>
   </div>
   <div id="sf" hidden>
-    <b id="stt">First-time setup</b>
-    <div id="oldw"><label style="text-align:left">Current password</label><input id="so" type="password"></div>
-    <label style="text-align:left">New username</label><input id="su" autocapitalize="none">
-    <label style="text-align:left">New password</label><div class="pw"><input id="sp" type="password"><button type="button" class="tg" data-t="sp">Show</button></div>
+    <b id="stt">Create your login</b>
+    <div id="oldw">
+      <label style="text-align:left">Current username</label><input id="cu" autocapitalize="none" autocomplete="off">
+      <label style="text-align:left">Current password</label><div class="pw"><input id="so" type="password"><button type="button" class="tg" data-t="so">Show</button></div>
+    </div>
+    <label style="text-align:left" id="sul">Username</label><input id="su" autocapitalize="none" autocomplete="off">
+    <label style="text-align:left" id="spl">Password</label><div class="pw"><input id="sp" type="password"><button type="button" class="tg" data-t="sp">Show</button></div>
+    <label style="text-align:left">Confirm password</label><div class="pw"><input id="sp2" type="password"><button type="button" class="tg" data-t="sp2">Show</button></div>
     <div class="err" id="se"></div>
-    <button class="rip" id="ss" style="width:100%">Save &amp; Continue</button>
+    <button class="rip" id="ss" style="width:100%">Save</button>
+    <button class="g rip" id="sc" style="width:100%;margin-top:8px">Back to Log In</button>
   </div>
-  <a class="lnk" id="swl">First-time setup / Change Username &amp; Password</a>
+  <a class="lnk" id="swl">Change password / username</a>
 </div></section>
 
 <!-- ===== SHARED HEADER ===== -->
@@ -177,15 +182,25 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest('.rip');if(
 document.querySelectorAll('.tg').forEach(b=>b.onclick=()=>{const i=$(b.dataset.t);i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'Show':'Hide'});
 
 const scr=id=>{['s-login','s-mode','s-app'].forEach(s=>$(s).hidden=s!==id);$('hd').hidden=id==='s-login';$('bd').hidden=id!=='s-app';window.scrollTo(0,0)};
-function setup(show){$('sf').hidden=!show;$('lf').hidden=show;$('swl').hidden=show;$('oldw').hidden=!cred;$('stt').textContent=cred?'Change Username & Password':'First-time setup';$('se').textContent=''}
+function setup(show){$('sf').hidden=!show;$('lf').hidden=show;$('swl').hidden=show;$('oldw').hidden=!cred;$('sc').hidden=!cred;
+ $('stt').textContent=cred?'Change Username / Password':'Create your login';
+ $('sul').textContent=cred?'New username (empty = keep same)':'Username';$('spl').textContent=cred?'New password (empty = keep same)':'Password';
+ $('se').textContent='';['cu','so','su','sp','sp2'].forEach(i=>$(i).value='')}
 $('swl').onclick=()=>setup(true);$('chg').onclick=()=>{sessionStorage.removeItem('el.in');loggedIn=false;history.pushState({v:'login'},'');view('login');setup(true)};
-$('lb').onclick=()=>{if(cred&&$('lu').value.trim().toLowerCase()===cred.u&&hash($('lp').value)===cred.p){sessionStorage.setItem('el.in',1);$('lp').value='';$('le').textContent='';loggedIn=true;history.replaceState({v:'mode'},'');view('mode')}
- else{$('le').textContent='Wrong username or password';$('lb').classList.add('shake');setTimeout(()=>$('lb').classList.remove('shake'),400)}};
+$('lb').onclick=()=>{if(Date.now()<lockUntil)return $('le').textContent='Too many tries. Wait '+Math.ceil((lockUntil-Date.now())/1000)+'s';if(cred&&$('lu').value.trim().toLowerCase()===cred.u&&hash($('lp').value)===cred.p){fails=0;sessionStorage.setItem('el.in',1);$('lp').value='';$('le').textContent='';loggedIn=true;history.replaceState({v:'mode'},'');view('mode')}
+ else{if(++fails>=5){fails=0;lockUntil=Date.now()+30000}$('le').textContent='Wrong username or password';$('lb').classList.add('shake');setTimeout(()=>$('lb').classList.remove('shake'),400)}};
 $('lp').onkeydown=e=>{if(e.key==='Enter')$('lb').click()};
-$('ss').onclick=()=>{const u=$('su').value.trim().toLowerCase(),p=$('sp').value;
- if(cred&&hash($('so').value)!==cred.p)return $('se').textContent='Current password is wrong';
- if(u.length<3||p.length<4)return $('se').textContent='Username 3+ chars, password 4+ chars';
- cred={u,p:hash(p)};save();['so','su','sp'].forEach(i=>$(i).value='');sessionStorage.setItem('el.in',1);setup(false);toast('Login saved ✔');loggedIn=true;history.replaceState({v:'mode'},'');view('mode')};
+let fails=0,lockUntil=0;
+$('ss').onclick=()=>{const first=!cred,cu=$('cu').value.trim().toLowerCase();
+ if(!first&&(cu!==cred.u||hash($('so').value)!==cred.p))return $('se').textContent='Current username or password is wrong';
+ const nu=$('su').value.trim().toLowerCase()||(first?'':cred.u),np=$('sp').value,np2=$('sp2').value;
+ if(nu.length<3)return $('se').textContent='Username must be 3+ characters';
+ if((first||np)&&np.length<4)return $('se').textContent='Password must be 4+ characters';
+ if(np!==np2)return $('se').textContent='New password and confirm password do not match';
+ if(!first&&nu===cred.u&&!np)return $('se').textContent='Nothing to change';
+ cred={u:nu,p:np?hash(np):cred.p};save();sessionStorage.removeItem('el.in');loggedIn=false;
+ setup(false);$('lu').value=nu;$('lp').value='';$('le').textContent='';toast(first?'Login created ✔ — now log in':'Saved ✔ — log in with your new details');$('lp').focus()};
+$('sc').onclick=()=>setup(false);
 $('lo').onclick=()=>{sessionStorage.removeItem('el.in');loggedIn=false;$('lu').value='';history.pushState({v:'login'},'');view('login')};
 
 /* ===== 5. MODE ===== */
