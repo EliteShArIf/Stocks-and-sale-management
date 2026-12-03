@@ -79,7 +79,13 @@ details summary::-webkit-details-marker{display:none}
 /* water-drop ripple on light buttons, soft bubble-pulse on success */
 button.g .rp,.tabs button:not(.on) .rp,.seg button:not(.on) .rp,.mc .rp,summary .rp{background:radial-gradient(circle,#0ea5e966,#0ea5e900 70%)}
 .ring{background:radial-gradient(circle,color-mix(in srgb,var(--accent) 22%,transparent),transparent 68%);border:2px solid color-mix(in srgb,var(--accent) 45%,transparent)}
-.tabs button{font-size:14px;padding:11px 4px}#sh{max-height:92vh;overflow-y:auto}</style></head><body class="">
+.tabs button{font-size:14px;padding:11px 4px}#sh{max-height:92vh;overflow-y:auto}.logo{animation:fl 5s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-6px)}}
+.mc{animation:in .7s var(--ease) backwards}.mc.m{animation-delay:.1s}
+#p-scan:not([hidden]),#p-list:not([hidden]),#p-sales:not([hidden]){animation:in .5s var(--ease)}
+tbody tr{animation:in .45s var(--ease) backwards}
+#sh::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:#d5dde3;margin:0 auto 12px}
+button{box-shadow:0 1px 0 #ffffff55 inset}
+@media(prefers-reduced-motion:reduce){.logo,.mc,tbody tr{animation:none}}</style></head><body class="">
 <div id="bub"></div>
 
 <!-- ===== LOGIN (Instagram-style) ===== -->
@@ -140,7 +146,7 @@ button.g .rp,.tabs button:not(.on) .rp,.seg button:not(.on) .rp,.mc .rp,summary 
     <div id="sum" style="font-size:20px;font-weight:800;margin:10px 2px"></div>
     <div style="overflow-x:auto"><table style="min-width:0"><tbody id="sl"></tbody></table></div>
     <div class="sm">✕ removes only the bill line (stock is not changed).</div>
-    <button class="rip" id="dl" style="width:100%;margin-top:10px">📄 Download Sales (Docs file)</button>
+    <button class="rip" id="dl" style="width:100%;margin-top:10px">📄 Download Daily Bill (Docs file)</button><button class="g rip" id="shp" style="width:100%;margin-top:8px">✎ Shop address / phone on bill</button>
   </div></div>
   <div id="p-list" hidden><div class="box">
     <input id="q" placeholder="Search serial / name…"><div class="sm" id="tot" style="margin:6px 2px"></div>
@@ -187,18 +193,22 @@ function setup(show){$('sf').hidden=!show;$('lf').hidden=show;$('swl').hidden=sh
  $('sul').textContent=cred?'New username (empty = keep same)':'Username';$('spl').textContent=cred?'New password (empty = keep same)':'Password';
  $('se').textContent='';['cu','so','su','sp','sp2'].forEach(i=>$(i).value='')}
 $('swl').onclick=()=>setup(true);$('chg').onclick=()=>{sessionStorage.removeItem('el.in');loggedIn=false;history.pushState({v:'login'},'');view('login');setup(true)};
-$('lb').onclick=()=>{if(Date.now()<lockUntil)return $('le').textContent='Too many tries. Wait '+Math.ceil((lockUntil-Date.now())/1000)+'s';if(cred&&$('lu').value.trim().toLowerCase()===cred.u&&hash($('lp').value)===cred.p){fails=0;sessionStorage.setItem('el.in',1);$('lp').value='';$('le').textContent='';loggedIn=true;history.replaceState({v:'mode'},'');view('mode')}
- else{if(++fails>=5){fails=0;lockUntil=Date.now()+30000}$('le').textContent='Wrong username or password';$('lb').classList.add('shake');setTimeout(()=>$('lb').classList.remove('shake'),400)}};
+$('lb').onclick=async()=>{if(Date.now()<lockUntil)return $('le').textContent='Too many tries. Wait '+Math.ceil((lockUntil-Date.now())/1000)+'s';if(cred&&$('lu').value.trim().toLowerCase()===cred.u&&await verify($('lp').value)){fails=0;sessionStorage.setItem('el.in',1);$('lp').value='';$('le').textContent='';loggedIn=true;history.replaceState({v:'mode'},'');view('mode')}
+ else{if(++fails>=5){fails=0;lockUntil=Date.now()+30000;LS.setItem('el.lock',lockUntil)}$('le').textContent='Wrong username or password';$('lb').classList.add('shake');setTimeout(()=>$('lb').classList.remove('shake'),400)}};
 $('lp').onkeydown=e=>{if(e.key==='Enter')$('lb').click()};
-let fails=0,lockUntil=0;
-$('ss').onclick=()=>{const first=!cred,cu=$('cu').value.trim().toLowerCase();
- if(!first&&(cu!==cred.u||hash($('so').value)!==cred.p))return $('se').textContent='Current username or password is wrong';
+const subtle=window.crypto&&crypto.subtle,b64=u=>btoa(String.fromCharCode(...u)),ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function pbk(p,s){const k=await subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);return b64(new Uint8Array(await subtle.deriveBits({name:'PBKDF2',salt:ub(s),iterations:150000,hash:'SHA-256'},k,256)))}
+async function mk(u,p){if(!subtle)return{u,p:hash(p)};const s=b64(crypto.getRandomValues(new Uint8Array(16)));return{u,s,h:await pbk(p,s)}}
+async function verify(p){if(cred.h)return subtle?(await pbk(p,cred.s))===cred.h:false;const ok=hash(p)===cred.p;if(ok&&subtle){cred=await mk(cred.u,p);save()}return ok}  // old logins upgrade automatically
+let fails=0,lockUntil=+LS.getItem('el.lock')||0;
+$('ss').onclick=async()=>{const first=!cred,cu=$('cu').value.trim().toLowerCase();
+ if(!first&&(cu!==cred.u||!(await verify($('so').value))))return $('se').textContent='Current username or password is wrong';
  const nu=$('su').value.trim().toLowerCase()||(first?'':cred.u),np=$('sp').value,np2=$('sp2').value;
  if(nu.length<3)return $('se').textContent='Username must be 3+ characters';
  if((first||np)&&np.length<4)return $('se').textContent='Password must be 4+ characters';
  if(np!==np2)return $('se').textContent='New password and confirm password do not match';
  if(!first&&nu===cred.u&&!np)return $('se').textContent='Nothing to change';
- cred={u:nu,p:np?hash(np):cred.p};save();sessionStorage.removeItem('el.in');loggedIn=false;
+ cred=np?await mk(nu,np):{...cred,u:nu};save();sessionStorage.removeItem('el.in');loggedIn=false;
  setup(false);$('lu').value=nu;$('lp').value='';$('le').textContent='';toast(first?'Login created ✔ — now log in':'Saved ✔ — log in with your new details');$('lp').focus()};
 $('sc').onclick=()=>setup(false);
 $('lo').onclick=()=>{sessionStorage.removeItem('el.in');loggedIn=false;$('lu').value='';history.pushState({v:'login'},'');view('login')};
@@ -215,12 +225,12 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.
 let stream,track,torchOn=false,worker,busy=false,auto=false,coolUntil=0,sheetOn=false;
 const status=m=>$('st').textContent=m;
 async function startCam(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}},audio:false});
- $('v').srcObject=stream;await $('v').play();track=stream.getVideoTracks()[0];$('cam').style.display='block';$('cb').textContent='Stop Camera';
+ $('v').srcObject=stream;await $('v').play();track=stream.getVideoTracks()[0];try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}$('cam').style.display='block';$('cb').textContent='Stop Camera';
  $('torch').hidden=!(track.getCapabilities&&track.getCapabilities().torch)}catch(e){status('Camera unavailable here — use Photo or Manual.')}}
 function stopCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=track=null;torchOn=false;$('cam').style.display='none';$('cb').textContent='Start Camera'}
 $('cb').onclick=()=>stream?stopCam():startCam();
 $('torch').onclick=async()=>{torchOn=!torchOn;try{await track.applyConstraints({advanced:[{torch:torchOn}]})}catch(e){toast('Torch not supported')}};
-function prep(src,sw,sh,sx,sy){const c=document.createElement('canvas'),s=Math.min(2,1400/sw);c.width=sw*s;c.height=sh*s;const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.7)';x.drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);return c}
+function prep(src,sw,sh,sx,sy){const c=document.createElement('canvas'),s=Math.min(3,1800/sw);c.width=sw*s;c.height=sh*s;const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.7)';x.drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);return c}
 // Universal anchor: size = 2d + sep(□ [] O 0 space) + 2d + '-' + 3d ; serial = token BEFORE it (same line) or on the line ABOVE
 const lastTok=s=>s.split(/\s+/).map(x=>x.replace(/[^A-Z0-9]/g,'')).filter(x=>x.length>=3&&/\d/.test(x)).pop()||'';
 function extract(text){
@@ -232,10 +242,18 @@ function extract(text){
    let t=lastTok(L[i].slice(0,m.index));if(!t&&i>0)t=lastTok(L[i-1]);   // trailing color codes (C8) are ignored
    return{serial:t,size:`${m[1]}□${m[2]}-${m[3]}`}}}
  return null}
+function bin(c,inv){const w=c.width,h=c.height,a=c.getContext('2d').getImageData(0,0,w,h).data,g=new Float32Array(w*h);
+ for(let i=0,j=0;i<a.length;i+=4,j++)g[j]=.299*a[i]+.587*a[i+1]+.114*a[i+2];
+ const I=new Float64Array((w+1)*(h+1));for(let y=0;y<h;y++){let r=0;for(let x=0;x<w;x++){r+=g[y*w+x];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+r}}
+ const R=Math.max(12,w>>4),o=document.createElement('canvas');o.width=w;o.height=h;const ox=o.getContext('2d'),od=ox.createImageData(w,h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const x0=Math.max(0,x-R),x1=Math.min(w,x+R),y0=Math.max(0,y-R),y1=Math.min(h,y+R),m=(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((x1-x0)*(y1-y0)),
+  t=inv?g[y*w+x]>m+12:g[y*w+x]<m-12,v=t?0:255,k=(y*w+x)*4;od.data[k]=od.data[k+1]=od.data[k+2]=v;od.data[k+3]=255}
+ ox.putImageData(od,0,0);return o}
+function* variants(c){yield bin(c,false);yield bin(c,true);yield c}
 async function ocr(c){
  if('BarcodeDetector' in window){try{const b=await new BarcodeDetector().detect(c);if(b.length)return{serial:norm(b[0].rawValue),size:''}}catch(e){}}
  if(!worker){status('Loading OCR engine (first time needs internet)…');worker=await Tesseract.createWorker('eng')}
- await worker.setParameters({tessedit_pageseg_mode:'6'});return extract((await worker.recognize(c)).data.text||'')}
+ await worker.setParameters({tessedit_pageseg_mode:'6'});for(const v of variants(c)){const r=extract((await worker.recognize(v)).data.text||'');if(r)return r}return null}
 async function scanCanvas(c,silent){if(busy)return;busy=true;if(!silent)status('Reading…');
  try{const r=await ocr(c);if(r)openSheet(r.serial,r.size);else if(!silent)status('No serial+size pattern found. Retry, tilt away from glare, or use Manual.')}
  catch(e){if(!silent)status('OCR failed — internet needed the first time. Use Manual.')}busy=false}
@@ -299,13 +317,27 @@ $('rs').onclick=()=>{if(confirm('Delete ALL stock? Export first!')){items=[];if(
 const day=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function renderSales(){const d=$('sd').value||($('sd').value=day()),L=sales.filter(s=>s.d===d),tot=L.reduce((a,s)=>a+s.amount,0);
  $('sum').textContent=`${L.length} pairs · Total ৳${tot}`;
- $('sl').innerHTML=L.map(s=>`<tr><td class="sm">${esc(s.t)}</td><td><b>${esc(s.name||s.serial)}</b><div class="sm">${esc(s.serial)} · ${esc(s.size)}</div></td><td><b>৳${s.amount}</b></td><td><button data-x="${s.id}" class="g" style="padding:6px 10px">✕</button></td></tr>`).join('')||'<tr><td class="sm">No bills for this date.</td></tr>'}
+ $('sl').innerHTML=L.map(s=>`<tr><td class="sm">${esc(s.t)}</td><td><b>${esc(s.name||s.serial)}</b><div class="sm">${esc(s.serial)} · ${esc(s.size)}</div></td><td><b>৳${s.amount}</b></td><td><button data-p="${s.id}" class="g" style="padding:6px 10px">📄</button> <button data-x="${s.id}" class="g" style="padding:6px 10px">✕</button></td></tr>`).join('')||'<tr><td class="sm">No bills for this date.</td></tr>'}
 $('sd').onchange=renderSales;
-$('sl').onclick=e=>{const id=e.target.dataset.x;if(!id||!confirm('Remove this bill line? (Stock is not changed)'))return;sales=sales.filter(s=>String(s.id)!==id);save();renderSales()};
-$('dl').onclick=()=>{const d=$('sd').value||day(),L=sales.filter(s=>s.d===d);if(!L.length)return toast('No sales for '+d);
- const tot=L.reduce((a,s)=>a+s.amount,0),rows=L.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.t)}</td><td>${esc(s.name||'-')}</td><td>${esc(s.serial)}</td><td>${esc(s.size)}</td><td align="right">${s.amount}</td></tr>`).join('');
- const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Daily Sales</title></head><body style="font-family:Arial"><h2 style="margin:0">EYE LAND (আই ল্যান্ড)</h2><p>Daily Sales Bill — ${d}</p><table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%"><tr style="background:#eeeeee"><th>#</th><th>Time</th><th>Product / Company</th><th>Serial</th><th>Size</th><th>Amount (৳)</th></tr>${rows}<tr><td colspan="5" align="right"><b>Total (${L.length} pairs)</b></td><td align="right"><b>${tot}</b></td></tr></table></body></html>`;
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+html],{type:'application/msword'}));a.download='EYELAND_sales_'+d+'.doc';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+$('sl').onclick=e=>{const p=e.target.dataset.p,id=e.target.dataset.x;
+ if(p){const s=sales.find(x=>String(x.id)===p);if(s)saveDoc('EYELAND_bill_'+s.serial+'_'+s.d+'.doc',docHtml([s],s.d,'SALES BILL','EL-'+String(s.id).slice(-6)));return}
+ if(!id||!confirm('Remove this bill line? (Stock is not changed)'))return;sales=sales.filter(s=>String(s.id)!==id);save();renderSales()};
+$('shp').onclick=()=>{const o=J('el.shop',{addr:'',phone:''}),a=prompt('Shop address (printed on bill)',o.addr);if(a===null)return;const p=prompt('Phone number',o.phone);LS.setItem('el.shop',JSON.stringify({addr:a.trim(),phone:(p||'').trim()}));toast('Saved ✔')};
+function words(n){n=Math.round(n);if(!n)return'Zero';const a='One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen'.split(' '),t='_ _ Twenty Thirty Forty Fifty Sixty Seventy Eighty Ninety'.split(' ');
+ const b=x=>x<20?(a[x-1]||''):t[Math.floor(x/10)]+(x%10?' '+a[x%10-1]:''),c=x=>(x>99?a[Math.floor(x/100)-1]+' Hundred'+(x%100?' ':''):'')+(x%100?b(x%100):'');
+ const r=[],cr=Math.floor(n/1e7),l=Math.floor(n/1e5)%100,th=Math.floor(n/1e3)%100,hh=n%1000;
+ if(cr)r.push(c(cr)+' Crore');if(l)r.push(b(l)+' Lakh');if(th)r.push(b(th)+' Thousand');if(hh)r.push(c(hh));return r.join(' ')}
+function docHtml(L,d,title,no){const sh=J('el.shop',{addr:'',phone:''}),tot=L.reduce((a,s)=>a+s.amount,0),f=n=>n.toLocaleString('en-IN');
+ const rows=L.map((s,i)=>`<tr style="background:${i%2?'#f4f7f9':'#ffffff'}"><td class="c">${i+1}</td><td>${esc(s.name||'—')}<br><span class="m">Serial: ${esc(s.serial)}</span></td><td class="c">${esc(s.size)}</td><td class="c">${esc(s.t)}</td><td class="r">1</td><td class="r">${f(s.amount)}</td></tr>`).join('');
+ return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${title}</title><style>@page{size:A4;margin:18mm}body{font-family:Calibri,Arial,sans-serif;color:#0f172a;font-size:11pt}table{border-collapse:collapse;width:100%}th{background:#0f172a;color:#ffffff;padding:8px;font-size:10pt;text-align:left}td{padding:8px;border-bottom:1px solid #dbe3e8}.c{text-align:center}.r{text-align:right}.m{color:#64748b;font-size:9pt}</style></head><body>
+<table style="border:0"><tr><td style="border:0;padding:0"><div style="font-size:26pt;font-weight:bold;letter-spacing:3px">EYE LAND</div><div style="font-size:13pt;color:#0e7490">আই ল্যান্ড</div><div class="m">${esc(sh.addr)}${sh.phone?' · Phone: '+esc(sh.phone):''}</div></td><td style="border:0;text-align:right;vertical-align:top"><div style="font-size:18pt;font-weight:bold;color:#0e7490">${title}</div><div>Bill No: <b>${no}</b></div><div>Date: <b>${d}</b></div></td></tr></table>
+<hr style="border:1.5px solid #0f172a;margin:10px 0 14px">
+<table><tr><th style="width:5%">#</th><th>Description</th><th>Size</th><th>Time</th><th style="text-align:right">Qty</th><th style="text-align:right">Amount (৳)</th></tr>${rows}</table>
+<table style="margin-top:12px;border:0"><tr><td style="border:0;width:55%;vertical-align:top"><div class="m">Amount in words</div><b>Taka ${words(tot)} Only</b></td><td style="border:0"><table><tr><td>Total items</td><td class="r">${L.length}</td></tr><tr><td style="background:#0f172a;color:#ffffff"><b>GRAND TOTAL</b></td><td class="r" style="background:#0f172a;color:#ffffff"><b>৳ ${f(tot)}</b></td></tr></table></td></tr></table>
+<br><br><br><table style="border:0"><tr><td style="border:0;width:50%">_______________________<br><span class="m">Prepared by</span></td><td style="border:0;text-align:right">_______________________<br><span class="m">Authorized signature</span></td></tr></table>
+<p class="m" style="text-align:center;margin-top:24px">Thank you for choosing EYE LAND · Computer generated bill</p></body></html>`}
+function saveDoc(name,html){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+html],{type:'application/msword'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+$('dl').onclick=()=>{const d=$('sd').value||day(),L=sales.filter(s=>s.d===d);if(!L.length)return toast('No sales for '+d);saveDoc('EYELAND_sales_'+d+'.doc',docHtml(L,d,'DAILY SALES BILL','EL-'+d.replace(/-/g,'')))};
 
 /* ===== 9. START ===== */
 setMode('add');setup(!cred);
@@ -322,4 +354,5 @@ addEventListener('popstate',e=>{
  if(!loggedIn){view('login');history.replaceState({v:'login'},'');return}      // logged out: never show inner screens
  view(v&&v!=='login'?v:'mode')});
 history.replaceState({v:'root'},'');const start=loggedIn?'mode':'login';history.pushState({v:start},'');view(start);
+let lastT=Date.now();addEventListener('pointerdown',()=>lastT=Date.now());setInterval(()=>{if(loggedIn&&Date.now()-lastT>6e5){toast('Logged out (idle 10 min)');$('lo').click()}},30000);
 </script></body></html>
