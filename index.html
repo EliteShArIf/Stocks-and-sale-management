@@ -79,7 +79,7 @@ details summary::-webkit-details-marker{display:none}
 /* water-drop ripple on light buttons, soft bubble-pulse on success */
 button.g .rp,.tabs button:not(.on) .rp,.seg button:not(.on) .rp,.mc .rp,summary .rp{background:radial-gradient(circle,#0ea5e966,#0ea5e900 70%)}
 .ring{background:radial-gradient(circle,color-mix(in srgb,var(--accent) 22%,transparent),transparent 68%);border:2px solid color-mix(in srgb,var(--accent) 45%,transparent)}
-</style></head><body class="">
+.tabs button{font-size:14px;padding:11px 4px}#sh{max-height:92vh;overflow-y:auto}</style></head><body class="">
 <div id="bub"></div>
 
 <!-- ===== LOGIN (Instagram-style) ===== -->
@@ -119,7 +119,7 @@ button.g .rp,.tabs button:not(.on) .rp,.seg button:not(.on) .rp,.mc .rp,summary 
 
 <!-- ===== MAIN APP ===== -->
 <section class="scr" id="s-app" hidden>
-  <div class="tabs"><button class="on rip" data-p="p-scan">📷 Scanner</button><button class="rip" data-p="p-list">📦 Stock List</button></div>
+  <div class="tabs"><button class="on rip" data-p="p-scan">📷 Scanner</button><button class="rip" data-p="p-list">📦 Stock</button><button class="rip" data-p="p-sales">🧾 Bills</button></div>
   <div id="p-scan">
     <div class="box">
       <div class="seg"><button class="a rip" data-m="add">＋ Stock Add</button><button class="m rip" data-m="minus">− Sell</button></div>
@@ -130,6 +130,13 @@ button.g .rp,.tabs button:not(.on) .rp,.seg button:not(.on) .rp,.mc .rp,summary 
       <div class="sm" id="st" style="margin-top:8px">Put "Serial + Size" (e.g. 96036 51□17-138) inside the box. Reduce glare.</div>
     </div>
   </div>
+  <div id="p-sales" hidden><div class="box">
+    <b>Daily Sales Bill</b><input type="date" id="sd" style="margin-top:8px">
+    <div id="sum" style="font-size:20px;font-weight:800;margin:10px 2px"></div>
+    <div style="overflow-x:auto"><table style="min-width:0"><tbody id="sl"></tbody></table></div>
+    <div class="sm">✕ removes only the bill line (stock is not changed).</div>
+    <button class="rip" id="dl" style="width:100%;margin-top:10px">📄 Download Sales (Docs file)</button>
+  </div></div>
   <div id="p-list" hidden><div class="box">
     <input id="q" placeholder="Search serial / name…"><div class="sm" id="tot" style="margin:6px 2px"></div>
     <div style="overflow-x:auto"><table><thead><tr><th>Serial Code</th><th>Product / Company</th><th>Size</th><th>Quantity</th><th>Last Updated</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
@@ -145,8 +152,8 @@ button.g .rp,.tabs button:not(.on) .rp,.seg button:not(.on) .rp,.mc .rp,summary 
   <label>Serial</label><input id="fs" autocapitalize="characters">
   <label>Product / Company Name</label><input id="fn">
   <label>Size</label><input id="fz">
-  <div id="shi"></div>
-  <div class="row"><button class="g rip" id="fc">Cancel</button><button class="rip" id="fk" style="background:var(--accent)">Confirm</button></div>
+  <div id="fam"><label>Sale amount (৳)</label><input id="fa" inputmode="decimal" placeholder="e.g. 1500"></div><div id="shi"></div>
+  <div class="row"><button class="g rip" id="fc">Cancel</button><button class="g rip" id="fm">Minus only</button><button class="rip" id="fk" style="background:var(--accent)">Confirm</button></div>
 </div>
 <div id="toast"></div>
 
@@ -154,11 +161,11 @@ button.g .rp,.tabs button:not(.on) .rp,.seg button:not(.on) .rp,.mc .rp,summary 
 /* ===== 4. DATA & AUTH ===== */
 const $=i=>document.getElementById(i),LS=localStorage;
 const J=(k,d)=>{try{return JSON.parse(LS.getItem(k))??d}catch(e){return d}};
-let items=J('el.items',[]),map=J('el.map',{}),cred=J('el.cred',null),mode='add';
+let items=J('el.items',[]),sales=J('el.sales',[]),map=J('el.map',{}),cred=J('el.cred',null),mode='add';
 const hash=s=>{let h=5381;for(const c of s)h=(h*33)^c.charCodeAt(0);return(h>>>0).toString(36)};  // convenience lock only
 const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,''),now=()=>new Date().toLocaleString();
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const save=()=>{try{LS.setItem('el.items',JSON.stringify(items));LS.setItem('el.map',JSON.stringify(map));LS.setItem('el.cred',JSON.stringify(cred))}catch(e){toast('Storage blocked/full!')}};
+const save=()=>{try{LS.setItem('el.items',JSON.stringify(items));LS.setItem('el.map',JSON.stringify(map));LS.setItem('el.cred',JSON.stringify(cred));LS.setItem('el.sales',JSON.stringify(sales))}catch(e){toast('Storage blocked/full!')}};
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
 function ring(){const r=document.createElement('div');r.className='ring';document.body.appendChild(r);setTimeout(()=>r.remove(),950)}
 // bubbles
@@ -183,11 +190,11 @@ $('lo').onclick=()=>{sessionStorage.removeItem('el.in');loggedIn=false;$('lu').v
 
 /* ===== 5. MODE ===== */
 function setMode(m){mode=m;document.body.className=m==='minus'?'minus':'';
- $('bd').textContent=m==='add'?'＋ Stock Add':'− Sell';document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('fk').textContent=m==='add'?'Confirm +1':'Confirm −1'}
+ $('bd').textContent=m==='add'?'＋ Stock Add':'− Sell';document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('fk').textContent=m==='add'?'Confirm +1':'Sell + Bill'}
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);if(cur==='mode')go('scan')});
 $('bd').onclick=()=>setMode(mode==='add'?'minus':'add');
-function tab(v){document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.p==='p-'+v));$('p-scan').hidden=v!=='scan';$('p-list').hidden=v!=='list';if(v==='list')render()}
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.p==='p-list'?'list':'scan'));
+function tab(v){document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.p==='p-'+v));$('p-scan').hidden=v!=='scan';$('p-list').hidden=v!=='list';$('p-sales').hidden=v!=='sales';if(v==='list')render();if(v==='sales')renderSales()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.p.slice(2)));
 
 /* ===== 6. CAMERA + OCR + ANCHOR EXTRACTION ===== */
 let stream,track,torchOn=false,worker,busy=false,auto=false,coolUntil=0,sheetOn=false;
@@ -230,19 +237,23 @@ $('mb').onclick=()=>openSheet('','');
 function refresh(){const s=norm($('fs').value),it=items.find(i=>i.serial===s);let w='',bad=false;
  if(mode==='minus'&&(!it||it.qty<=0)){w=it?'⚠ Quantity is already 0 — cannot sell':'⚠ Serial not in stock — cannot sell';bad=true}
  else w=it?`In stock now: ${it.qty} → ${mode==='add'?it.qty+1:it.qty-1}`:'New serial → will be added with Quantity 1';
- $('shi').textContent=w;$('shi').style.color=bad?'#e11d48':'var(--accent)';$('fk').disabled=bad||!s;return bad}
-function autofill(){const k=map[norm($('fs').value)];if(k){$('fn').value=k.name||'';if(k.size&&!$('fz').value)$('fz').value=k.size}}
-function openSheet(serial,size){history.pushState({v:cur,sheet:1},'');sheetOn=true;$('fs').value=serial||'';$('fz').value=size||'';$('fn').value='';autofill();
+ $('shi').textContent=w;$('shi').style.color=bad?'#e11d48':'var(--accent)';$('fk').disabled=$('fm').disabled=bad||!s;return bad}
+function autofill(){const k=map[norm($('fs').value)];if(k){if(k.price&&mode==='minus'&&!$('fa').value)$('fa').value=k.price;$('fn').value=k.name||'';if(k.size&&!$('fz').value)$('fz').value=k.size}}
+function openSheet(serial,size){history.pushState({v:cur,sheet:1},'');sheetOn=true;$('fam').hidden=$('fm').hidden=mode!=='minus';$('fs').value=serial||'';$('fz').value=size||'';$('fn').value='';$('fa').value='';autofill();
  $('sht').textContent=mode==='add'?'＋ Stock Add — confirm':'− Sell — confirm';$('sh').classList.add('on');
  if(refresh()){$('shi').classList.add('shake');setTimeout(()=>$('shi').classList.remove('shake'),400)}
  setTimeout(()=>(serial?($('fn').value?$('fk'):$('fn')):$('fs')).focus(),400)}
 function closeSheet(){$('sh').classList.remove('on');sheetOn=false;if(history.state&&history.state.sheet){skipPop=1;history.back()}coolUntil=Date.now()+2500;document.activeElement.blur()}
 $('fs').oninput=()=>{autofill();refresh()};$('fc').onclick=closeSheet;
-$('fk').onclick=()=>{const s=norm($('fs').value),n=$('fn').value.trim(),z=$('fz').value.trim();if(!s||refresh())return;
+function conf(bill){const s=norm($('fs').value),n=$('fn').value.trim(),z=$('fz').value.trim();if(!s||refresh())return;let amt=0;
+ if(mode==='minus'&&bill){amt=parseFloat($('fa').value);if(!(amt>0)){toast('Enter the sale amount');$('fa').focus();return}}
  let it=items.find(i=>i.serial===s);
  if(mode==='add'){if(it)it.qty++;else{it={serial:s,name:'',size:'',qty:1,updated:''};items.unshift(it)}}else it.qty--;
- it.name=n||it.name;it.size=z||it.size;it.updated=now();map[s]={name:it.name,size:it.size};save();
- hit=s;closeSheet();ring();render();toast(`${s}: ${it.qty} pcs ${mode==='add'?'(added)':'(sold)'}`)};
+ it.name=n||it.name;it.size=z||it.size;it.updated=now();
+ if(mode==='minus'&&bill)sales.push({id:Date.now(),d:day(),t:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),serial:s,name:it.name,size:it.size,amount:amt});
+ map[s]={name:it.name,size:it.size,price:(mode==='minus'&&bill)?amt:(map[s]&&map[s].price)};save();
+ hit=s;closeSheet();ring();render();toast(`${s}: ${it.qty} pcs ${mode==='add'?'(added)':bill?'(sold + billed)':'(minus only)'}`)}
+$('fk').onclick=()=>conf(true);$('fm').onclick=()=>conf(false);
 
 /* ===== 8. STOCK TABLE, EXCEL ===== */
 let hit='';
@@ -258,7 +269,7 @@ $('tb').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(!tr)return;const 
  else return;save();hit=it.serial;ring();render()};
 $('ex').onclick=()=>{if(!items.length)return toast('Nothing to export');
  const ws=XLSX.utils.aoa_to_sheet([['Serial Code','Product / Company Name','Size','Quantity','Last Updated'],...items.map(i=>[i.serial,i.name,i.size,i.qty,i.updated])]);
- ws['!cols']=[{wch:14},{wch:26},{wch:14},{wch:9},{wch:22}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'EYE LAND Stock');
+ ws['!cols']=[{wch:14},{wch:26},{wch:14},{wch:9},{wch:22}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'EYE LAND Stock');if(sales.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Date','Time','Serial','Name','Size','Amount'],...sales.map(s=>[s.d,s.t,s.serial,s.name,s.size,s.amount])]),'Sales');
  XLSX.writeFile(wb,'eyeland_stock_'+new Date().toISOString().slice(0,10)+'.xlsx')};
 $('ib').onclick=()=>$('im').click();
 $('im').onchange=async e=>{const f=e.target.files[0];if(!f)return;
@@ -268,6 +279,18 @@ $('im').onchange=async e=>{const f=e.target.files[0];if(!f)return;
    let it=items.find(i=>i.serial===s);if(it){it.name=name||it.name;it.size=size||it.size;it.qty=qty}else items.push({serial:s,name,size,qty,updated:String(pk(r,['updated']))||now()});map[s]={name,size};n++});
   save();render();toast('Imported '+n+' rows')}catch(x){toast('Could not read file')}e.target.value=''};
 $('rs').onclick=()=>{if(confirm('Delete ALL stock? Export first!')){items=[];if(confirm('Also forget saved Serial → Name memory?'))map={};save();render()}};
+
+/* ===== 8b. DAILY SALES BILLS + DOCS DOWNLOAD ===== */
+const day=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function renderSales(){const d=$('sd').value||($('sd').value=day()),L=sales.filter(s=>s.d===d),tot=L.reduce((a,s)=>a+s.amount,0);
+ $('sum').textContent=`${L.length} pairs · Total ৳${tot}`;
+ $('sl').innerHTML=L.map(s=>`<tr><td class="sm">${esc(s.t)}</td><td><b>${esc(s.name||s.serial)}</b><div class="sm">${esc(s.serial)} · ${esc(s.size)}</div></td><td><b>৳${s.amount}</b></td><td><button data-x="${s.id}" class="g" style="padding:6px 10px">✕</button></td></tr>`).join('')||'<tr><td class="sm">No bills for this date.</td></tr>'}
+$('sd').onchange=renderSales;
+$('sl').onclick=e=>{const id=e.target.dataset.x;if(!id||!confirm('Remove this bill line? (Stock is not changed)'))return;sales=sales.filter(s=>String(s.id)!==id);save();renderSales()};
+$('dl').onclick=()=>{const d=$('sd').value||day(),L=sales.filter(s=>s.d===d);if(!L.length)return toast('No sales for '+d);
+ const tot=L.reduce((a,s)=>a+s.amount,0),rows=L.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.t)}</td><td>${esc(s.name||'-')}</td><td>${esc(s.serial)}</td><td>${esc(s.size)}</td><td align="right">${s.amount}</td></tr>`).join('');
+ const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Daily Sales</title></head><body style="font-family:Arial"><h2 style="margin:0">EYE LAND (আই ল্যান্ড)</h2><p>Daily Sales Bill — ${d}</p><table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%"><tr style="background:#eeeeee"><th>#</th><th>Time</th><th>Product / Company</th><th>Serial</th><th>Size</th><th>Amount (৳)</th></tr>${rows}<tr><td colspan="5" align="right"><b>Total (${L.length} pairs)</b></td><td align="right"><b>${tot}</b></td></tr></table></body></html>`;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+html],{type:'application/msword'}));a.download='EYELAND_sales_'+d+'.doc';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 
 /* ===== 9. START ===== */
 setMode('add');setup(!cred);
