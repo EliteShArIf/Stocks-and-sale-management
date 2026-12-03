@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0e7490">
+<meta name="theme-color" content="#ffffff">
 <title>EYE LAND – Stock</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
@@ -61,6 +61,24 @@ td.q{white-space:nowrap}td.q button{padding:4px 11px;border-radius:10px;backgrou
 #sh{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-radius:26px 26px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px #0004;transform:translateY(110%);transition:transform .55s var(--ease);max-width:520px;margin:auto}
 #sh.on{transform:none}#sht{font-weight:800;font-size:17px}#shi{font-size:14px;margin-top:6px;font-weight:600}
 #toast{position:fixed;left:12px;right:12px;bottom:16px;z-index:70;background:#0f172a;color:#fff;padding:13px;border-radius:14px;text-align:center;transform:translateY(150%);transition:transform .5s var(--ease)}#toast.on{transform:none}
+
+/* ===== 11. CLEAN LIGHT UI OVERRIDES ===== */
+:root{--teal:#0f172a}body{background:#f7f9fb}
+#s-login{background:transparent}  /* lets the soft bubbles show behind the login card */
+.card{background:#fff;border:1px solid #e5e9ee;box-shadow:0 10px 30px #0f172a12}
+#hd{background:#ffffffee;color:var(--ink);border-bottom:1px solid #e5e9ee;backdrop-filter:blur(8px)}
+#lo{background:#f1f5f9;color:var(--ink)}a.lnk{color:#0369a1}
+.mc{background:#fff;color:var(--ink);border:1px solid #e5e9ee;box-shadow:0 4px 14px #0f172a0d;font-size:20px}
+.mc small{color:#64748b}.mc.a{background:#fff;border-left:6px solid #16a34a}.mc.m{background:#fff;border-left:6px solid #f43f5e}
+.box{border:1px solid #e5e9ee;box-shadow:none}.tabs{box-shadow:none;border:1px solid #e5e9ee}
+#cb,#sn{padding:17px}#sn{background:var(--accent);flex:1.4}
+details summary{list-style:none;text-align:center;color:#64748b;font-weight:700;font-size:14px;padding:11px;margin-top:10px;border-radius:12px;background:#f1f5f9;cursor:pointer}
+details summary::-webkit-details-marker{display:none}
+.b{background:radial-gradient(circle at 30% 30%,#fff,#bae6fd99 60%,#7dd3fc33);border:1px solid #7dd3fc66}
+@keyframes rise{0%{transform:translate3d(0,0,0) scale(.6);opacity:0}15%{opacity:.35}100%{transform:translate3d(var(--dx),-120vh,0) scale(1.1);opacity:0}}
+/* water-drop ripple on light buttons, soft bubble-pulse on success */
+button.g .rp,.tabs button:not(.on) .rp,.seg button:not(.on) .rp,.mc .rp,summary .rp{background:radial-gradient(circle,#0ea5e966,#0ea5e900 70%)}
+.ring{background:radial-gradient(circle,color-mix(in srgb,var(--accent) 22%,transparent),transparent 68%);border:2px solid color-mix(in srgb,var(--accent) 45%,transparent)}
 </style></head><body class="">
 <div id="bub"></div>
 
@@ -107,7 +125,7 @@ td.q{white-space:nowrap}td.q button{padding:4px 11px;border-radius:10px;backgrou
       <div class="seg"><button class="a rip" data-m="add">＋ Stock Add</button><button class="m rip" data-m="minus">− Sell</button></div>
       <div id="cam"><video id="v" playsinline muted></video><div id="fr"></div><button id="torch" hidden>🔦</button></div>
       <div class="row"><button class="rip" id="cb">Start Camera</button><button class="rip" id="sn" disabled>Scan Now</button></div>
-      <div class="row"><button class="g rip" id="au">Auto-Scan: OFF</button><button class="g rip" id="pb">📸 Photo</button><button class="g rip" id="mb">⌨ Manual</button></div>
+      <details><summary>More options</summary><div class="row"><button class="g rip" id="au">Auto-Scan: OFF</button><button class="g rip" id="pb">📸 Photo</button><button class="g rip" id="mb">⌨ Manual</button></div></details>
       <input type="file" id="ph" accept="image/*" capture="environment" hidden>
       <div class="sm" id="st" style="margin-top:8px">Put "Serial + Size" (e.g. 96036 51□17-138) inside the box. Reduce glare.</div>
     </div>
@@ -153,22 +171,23 @@ document.querySelectorAll('.tg').forEach(b=>b.onclick=()=>{const i=$(b.dataset.t
 
 const scr=id=>{['s-login','s-mode','s-app'].forEach(s=>$(s).hidden=s!==id);$('hd').hidden=id==='s-login';$('bd').hidden=id!=='s-app';window.scrollTo(0,0)};
 function setup(show){$('sf').hidden=!show;$('lf').hidden=show;$('swl').hidden=show;$('oldw').hidden=!cred;$('stt').textContent=cred?'Change Username & Password':'First-time setup';$('se').textContent=''}
-$('swl').onclick=()=>setup(true);$('chg').onclick=()=>{LS.removeItem('el.in');stopCam();scr('s-login');setup(true)};
-$('lb').onclick=()=>{if(cred&&$('lu').value.trim().toLowerCase()===cred.u&&hash($('lp').value)===cred.p){sessionStorage.setItem('el.in',1);$('lp').value='';$('le').textContent='';scr('s-mode')}
+$('swl').onclick=()=>setup(true);$('chg').onclick=()=>{sessionStorage.removeItem('el.in');loggedIn=false;history.pushState({v:'login'},'');view('login');setup(true)};
+$('lb').onclick=()=>{if(cred&&$('lu').value.trim().toLowerCase()===cred.u&&hash($('lp').value)===cred.p){sessionStorage.setItem('el.in',1);$('lp').value='';$('le').textContent='';loggedIn=true;history.replaceState({v:'mode'},'');view('mode')}
  else{$('le').textContent='Wrong username or password';$('lb').classList.add('shake');setTimeout(()=>$('lb').classList.remove('shake'),400)}};
 $('lp').onkeydown=e=>{if(e.key==='Enter')$('lb').click()};
 $('ss').onclick=()=>{const u=$('su').value.trim().toLowerCase(),p=$('sp').value;
  if(cred&&hash($('so').value)!==cred.p)return $('se').textContent='Current password is wrong';
  if(u.length<3||p.length<4)return $('se').textContent='Username 3+ chars, password 4+ chars';
- cred={u,p:hash(p)};save();['so','su','sp'].forEach(i=>$(i).value='');sessionStorage.setItem('el.in',1);setup(false);toast('Login saved ✔');scr('s-mode')};
-$('lo').onclick=()=>{sessionStorage.removeItem('el.in');stopCam();$('lu').value='';scr('s-login');setup(!cred)};
+ cred={u,p:hash(p)};save();['so','su','sp'].forEach(i=>$(i).value='');sessionStorage.setItem('el.in',1);setup(false);toast('Login saved ✔');loggedIn=true;history.replaceState({v:'mode'},'');view('mode')};
+$('lo').onclick=()=>{sessionStorage.removeItem('el.in');loggedIn=false;$('lu').value='';history.pushState({v:'login'},'');view('login')};
 
 /* ===== 5. MODE ===== */
 function setMode(m){mode=m;document.body.className=m==='minus'?'minus':'';
  $('bd').textContent=m==='add'?'＋ Stock Add':'− Sell';document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('fk').textContent=m==='add'?'Confirm +1':'Confirm −1'}
-document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);scr('s-app')});
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);if(cur==='mode')go('scan')});
 $('bd').onclick=()=>setMode(mode==='add'?'minus':'add');
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));$('p-scan').hidden=b.dataset.p!=='p-scan';$('p-list').hidden=b.dataset.p!=='p-list';if(b.dataset.p==='p-list')render()});
+function tab(v){document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.p==='p-'+v));$('p-scan').hidden=v!=='scan';$('p-list').hidden=v!=='list';if(v==='list')render()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.p==='p-list'?'list':'scan'));
 
 /* ===== 6. CAMERA + OCR + ANCHOR EXTRACTION ===== */
 let stream,track,torchOn=false,worker,busy=false,auto=false,coolUntil=0,sheetOn=false;
@@ -213,11 +232,11 @@ function refresh(){const s=norm($('fs').value),it=items.find(i=>i.serial===s);le
  else w=it?`In stock now: ${it.qty} → ${mode==='add'?it.qty+1:it.qty-1}`:'New serial → will be added with Quantity 1';
  $('shi').textContent=w;$('shi').style.color=bad?'#e11d48':'var(--accent)';$('fk').disabled=bad||!s;return bad}
 function autofill(){const k=map[norm($('fs').value)];if(k){$('fn').value=k.name||'';if(k.size&&!$('fz').value)$('fz').value=k.size}}
-function openSheet(serial,size){sheetOn=true;$('fs').value=serial||'';$('fz').value=size||'';$('fn').value='';autofill();
+function openSheet(serial,size){history.pushState({v:cur,sheet:1},'');sheetOn=true;$('fs').value=serial||'';$('fz').value=size||'';$('fn').value='';autofill();
  $('sht').textContent=mode==='add'?'＋ Stock Add — confirm':'− Sell — confirm';$('sh').classList.add('on');
  if(refresh()){$('shi').classList.add('shake');setTimeout(()=>$('shi').classList.remove('shake'),400)}
  setTimeout(()=>(serial?($('fn').value?$('fk'):$('fn')):$('fs')).focus(),400)}
-function closeSheet(){$('sh').classList.remove('on');sheetOn=false;coolUntil=Date.now()+2500;document.activeElement.blur()}
+function closeSheet(){$('sh').classList.remove('on');sheetOn=false;if(history.state&&history.state.sheet){skipPop=1;history.back()}coolUntil=Date.now()+2500;document.activeElement.blur()}
 $('fs').oninput=()=>{autofill();refresh()};$('fc').onclick=closeSheet;
 $('fk').onclick=()=>{const s=norm($('fs').value),n=$('fn').value.trim(),z=$('fz').value.trim();if(!s||refresh())return;
  let it=items.find(i=>i.serial===s);
@@ -236,7 +255,7 @@ $('tb').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(!tr)return;const 
  if(a==='+'){it.qty++;it.updated=now()}else if(a==='-'){if(it.qty<=0)return toast('⚠ Already 0');it.qty--;it.updated=now()}
  else if(a==='x'){if(!confirm('Delete '+it.serial+'?'))return;items=items.filter(x=>x!==it)}
  else if(e.target.dataset.e){const n=prompt('Product / Company name',it.name);if(n===null)return;const z=prompt('Size',it.size);it.name=n.trim();if(z!==null)it.size=z.trim();map[it.serial]={name:it.name,size:it.size}}
- else return;save();hit=it.serial;render()};
+ else return;save();hit=it.serial;ring();render()};
 $('ex').onclick=()=>{if(!items.length)return toast('Nothing to export');
  const ws=XLSX.utils.aoa_to_sheet([['Serial Code','Product / Company Name','Size','Quantity','Last Updated'],...items.map(i=>[i.serial,i.name,i.size,i.qty,i.updated])]);
  ws['!cols']=[{wch:14},{wch:26},{wch:14},{wch:9},{wch:22}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'EYE LAND Stock');
@@ -252,5 +271,17 @@ $('rs').onclick=()=>{if(confirm('Delete ALL stock? Export first!')){items=[];if(
 
 /* ===== 9. START ===== */
 setMode('add');setup(!cred);
-if(cred&&sessionStorage.getItem('el.in'))scr('s-mode');else scr('s-login');
+/* ===== 10. BACK-BUTTON NAVIGATION (history.pushState + popstate) ===== */
+let loggedIn=!!(cred&&sessionStorage.getItem('el.in')),cur='login',skipPop=0,exitArm=0;
+function view(v){cur=v;if(v==='login'){stopCam();scr('s-login');setup(!cred)}else if(v==='mode'){stopCam();scr('s-mode')}else{scr('s-app');tab(v)}}
+function go(v){if(v===cur)return;history.pushState({v},'');view(v)}          // every in-app screen change adds a history step
+addEventListener('popstate',e=>{
+ if(skipPop){skipPop=0;return}
+ const v=e.state&&e.state.v;
+ if(sheetOn){closeSheet();return}                                              // Back closes the confirm bar first
+ if(v==='root'){if(exitArm){exitArm=0;history.back();return}                   // bottom of the stack: ask before leaving
+  exitArm=1;toast('Press Back again to exit');history.pushState({v:cur},'');setTimeout(()=>exitArm=0,2200);return}
+ if(!loggedIn){view('login');history.replaceState({v:'login'},'');return}      // logged out: never show inner screens
+ view(v&&v!=='login'?v:'mode')});
+history.replaceState({v:'root'},'');const start=loggedIn?'mode':'login';history.pushState({v:start},'');view(start);
 </script></body></html>
