@@ -162,6 +162,7 @@ body.staff [data-rt],body.staff [data-pay]{display:none!important}
 .hq{display:grid;grid-template-columns:1fr 1fr}
 body.staff .owneronly,body.staff #lensList [data-lplus]{display:none!important}
 .chipsx{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px}.chipsx button{height:40px;padding:0 14px;border-radius:12px;border:1px solid #E3EAE8;background:#fff;color:var(--ink);box-shadow:none;white-space:nowrap;font-size:13px}.chipsx button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+#lensDesignChips{padding-top:2px}#lensDesignChips button{background:#F1F7F6;border-color:#D6E7E4}#lensDesignChips button.on{background:#12302E;color:#fff;border-color:#12302E}
 .lzs{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-radius:28px 28px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px #0004;transform:translateY(110%);transition:transform .6s cubic-bezier(.34,1.3,.5,1);max-width:520px;margin:auto;max-height:92vh;overflow-y:auto}.lzs.on{transform:none}
 .lprog{height:5px;border-radius:3px;background:#E3EAE8;margin:10px 0 12px;overflow:hidden}.lprog i{display:block;height:100%;width:100%;background:var(--teal);transform-origin:left;transform:scaleX(.25);transition:transform .5s var(--ease)}
 .lgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lq{background:#fff;color:var(--ink);border:1.5px solid #E3EAE8;border-radius:16px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:4px;font-size:14px;box-shadow:none;min-height:76px}.lq span{font-size:12px;color:#5B6B68;font-weight:500}.lq.on{border-color:var(--teal);background:#DDF0EE}
@@ -285,7 +286,7 @@ body.staff .owneronly,body.staff #lensList [data-lplus]{display:none!important}
   <div id="p-lens" hidden><div class="box">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b style="font-size:18px">Lens stock</b><div class="sm" id="lensTot"></div></div><button id="lensAdd" class="rip owneronly" style="height:48px;padding:0 16px;border-radius:14px">＋ Add lens</button></div>
     <input id="lensSearch" placeholder="Search power or quality, e.g. -2.00" style="margin-top:10px">
-    <div id="lensChips" class="chipsx"></div><div id="lensList"></div></div></div>
+    <div id="lensChips" class="chipsx"></div><div id="lensDesignChips" class="chipsx" hidden></div><div id="lensList"></div></div></div>
   <div id="p-list" hidden><div class="box">
     <input id="q" placeholder="Search serial / name…"><div class="sm" id="tot" style="margin:6px 2px"></div><div id="chips"><button data-f="all">All <b id="c-all"></b></button><button data-f="in">In stock <b id="c-in"></b></button><button data-f="low">Low <b id="c-low"></b></button><button data-f="out">Out <b id="c-out"></b></button></div><div class="row"><button class="g rip" id="ro">📋 Reorder list</button><button class="g rip" id="ll">Alert level</button><button hidden id="lw"></button></div>
     <div id="tb"></div>
@@ -585,30 +586,31 @@ $('dl2').onclick=async e=>{const ids=e.target.dataset.pay;if(!ids||!isOwner)retu
 
 /* ===== 8g. LENS STOCK: step-by-step add, power, quality ===== */
 const FR=()=>items.filter(i=>i.cat!=='Lens');
-const LQ=[['WHT','White (Clear)','সাদা'],['BLC','Blue Cut','ব্লু কাট'],['BCG','Blue Cut + Green Coating','ব্লু কাট গ্রিন কোটিং'],['PHS','Photosun','ফটোসান'],['BPS','Block Photosun','ব্লক ফটোসান'],['BPG','Blue Cut Photosun + Green Coating','ব্লু কাট ফটোসান গ্রিন কোটিং'],['HMC','HMC (Hard Multi-Coat)','এইচএমসি'],['ARC','Anti-Reflective (AR)','অ্যান্টি-রিফ্লেক্টিভ'],['POL','Polarized','পোলারাইজড'],['TNT','Tinted / Colour','টিন্টেড'],['TRN','Transitions (branded photochromic)','ট্রানজিশনস'],['NGT','Night Drive / Anti-glare','নাইট ড্রাইভ'],['OFC','Office / Anti-Fatigue','অফিস লেন্স'],['HYD','Hydrophobic / Easy-clean','হাইড্রোফোবিক']];
+const LQ=[['WHT','White (Clear)','সাদা'],['BLC','Blue Cut','ব্লু কাট'],['BCG','Blue Cut + Green Coating','ব্লু কাট গ্রিন কোটিং'],['PBCG','Photochromic + Blue Cut + Green Coating','ফটো ক্রোমিক + ব্লু কাট + গ্রিন কোটিং'],['HMC','HMC (Hard Multi-Coat)','এইচএমসি'],['PHMC','Photochromic + HMC','ফটো ক্রোমিক + এইচএমসি']];
+const LQ_OLD=[['PHS','Photosun','ফটোসান'],['BPS','Block Photosun','ব্লক ফটোসান'],['BPG','Blue Cut Photosun + Green Coating','ব্লু কাট ফটোসান গ্রিন কোটিং'],['ARC','Anti-Reflective (AR)','অ্যান্টি-রিফ্লেক্টিভ'],['POL','Polarized','পোলারাইজড'],['TNT','Tinted / Colour','টিন্টেড'],['TRN','Transitions (branded photochromic)','ট্রানজিশনস'],['NGT','Night Drive / Anti-glare','নাইট ড্রাইভ'],['OFC','Office / Anti-Fatigue','অফিস লেন্স'],['HYD','Hydrophobic / Easy-clean','হাইড্রোফোবিক']];
 const LB=[['GEN','Local / No brand'],['CRZ','Crizal'],['ESS','Essilor'],['ZEI','Zeiss'],['HOY','Hoya'],['NIK','Nikon'],['ROD','Rodenstock'],['SHA','Shamir'],['KOD','Kodak'],['SEI','Seiko'],['TRA','Transitions'],['CHM','Chemi'],['OTH','Other']];
 const LX=[['150','1.50 (CR-39)'],['156','1.56'],['159','1.59 Polycarbonate'],['160','1.60'],['167','1.67'],['174','1.74'],['GLS','Glass 1.52']];
-const LD=[['SV','Single Vision'],['BF','Bifocal'],['PG','Progressive']];
+const LD=[['SV','Spherical'],['CY','Cylindrical'],['BF','Bifocal'],['PG','Progressive']];
 const lab=(a,c)=>(a.find(x=>x[0]===c)||[c,c])[1];
 const pf=v=>v===0?'0.00':(v>0?'+':'-')+Math.abs(v).toFixed(2),pk=(p,v)=>p+(v<0?'M':'P')+String(Math.round(Math.abs(v)*100)).padStart(4,'0');
-let LZ={},lzOn=false,lensF='all';
+let LZ={},lzOn=false,lensF='all',lensD='all';
 function lzReset(){LZ={step:1,q:'',b:'GEN',x:'156',d:'SV',sph:0,cyl:0,ax:0,add:1,qty:1,cost:''}}
-const lensKey=()=>'L'+LZ.q+LZ.b+LZ.x+LZ.d+pk('S',LZ.sph)+pk('C',LZ.cyl)+(LZ.cyl&&LZ.ax?'A'+String(LZ.ax).padStart(3,'0'):'')+(LZ.d!=='SV'?pk('D',LZ.add):'');
-const lensName=()=>lab(LQ,LZ.q)+' '+(LZ.x==='GLS'?'Glass':(LZ.x[0]+'.'+LZ.x.slice(1)))+' '+LZ.d+(LZ.b!=='GEN'?' · '+lab(LB,LZ.b):'');
-const lensPower=()=>'SPH '+pf(LZ.sph)+' · CYL '+pf(LZ.cyl)+(LZ.cyl&&LZ.ax?' · AX '+LZ.ax:'')+(LZ.d!=='SV'?' · ADD '+pf(LZ.add):'');
+const lensKey=()=>'L'+LZ.q+LZ.b+LZ.x+LZ.d+pk('S',LZ.sph)+pk('C',LZ.cyl)+(LZ.cyl&&LZ.ax?'A'+String(LZ.ax).padStart(3,'0'):'')+(['BF','PG'].includes(LZ.d)?pk('D',LZ.add):'');
+const lensName=()=>lab(LQ,LZ.q)+' '+(LZ.x==='GLS'?'Glass':(LZ.x[0]+'.'+LZ.x.slice(1)))+' '+lab(LD,LZ.d)+(LZ.b!=='GEN'?' · '+lab(LB,LZ.b):'');
+const lensPower=()=>'SPH '+pf(LZ.sph)+' · CYL '+pf(LZ.cyl)+(LZ.cyl&&LZ.ax?' · AX '+LZ.ax:'')+(['BF','PG'].includes(LZ.d)?' · ADD '+pf(LZ.add):'');
 const chH=(g,a,c)=>a.map(([k,t])=>`<button class="lch${c===k?' on':''}" data-ch="${g}:${k}">${t}</button>`).join('');
 const stp=(t,f,hint)=>`<div class="lst"><div class="lsl">${t} <span class="sm">${hint}</span></div><div class="lsv">${pf(LZ[f])}</div><div class="lsb">${[-1,-.25,.25,1].map(d=>`<button data-st="${f}:${d}">${d>0?'+':'−'}${Math.abs(d)===1?'1.00':'0.25'}</button>`).join('')}</div></div>`;
 function lzRender(){const s=LZ.step,T=['Quality','Brand, material, design','Power','Quantity'];
  $('lzt').textContent='Add lens · '+s+'/4 · '+T[s-1];$('lpg').style.transform='scaleX('+s/4+')';
  $('lzb2').innerHTML=s===1?'<div class="lgrid">'+LQ.map(([c,t,bn])=>`<button class="lq${LZ.q===c?' on':''}" data-lq="${c}"><b>${t}</b><span>${bn}</span></button>`).join('')+'</div>'
  :s===2?`<div class="lg">Brand</div><div class="lchs">${chH('b',LB,LZ.b)}</div><div class="lg">Material / index</div><div class="lchs">${chH('x',LX,LZ.x)}</div><div class="lg">Design</div><div class="lchs">${chH('d',LD,LZ.d)}</div>`
- :s===3?stp('SPH','sph','sphere −20 … +20')+stp('CYL','cyl','cylinder 0 … −6')+(LZ.cyl?`<div class="lst"><div class="lsl">AXIS <span class="sm">optional, 0–180</span></div><input id="lax" inputmode="numeric" value="${LZ.ax||''}" placeholder="e.g. 90"></div>`:'')+(LZ.d!=='SV'?stp('ADD','add','near +0.50 … +4.00'):'')
+ :s===3?stp('SPH','sph','sphere −20 … +20')+(LZ.d!=='SV'?stp('CYL','cyl','cylinder 0 … −6')+(LZ.cyl?`<div class="lst"><div class="lsl">AXIS <span class="sm">optional, 0–180</span></div><input id="lax" inputmode="numeric" value="${LZ.ax||''}" placeholder="e.g. 90"></div>`:''):'')+(['BF','PG'].includes(LZ.d)?stp('ADD','add','near +0.50 … +4.00'):'')
  :`<div class="lsum"><b>${esc(lensName())}</b><div class="sm">${esc(lensPower())}</div></div><div class="lst"><div class="lsl">Quantity <span class="sm">pairs</span></div><div class="lsb"><button data-qt="-1">−</button><b style="min-width:48px;text-align:center;font-size:22px">${LZ.qty}</b><button data-qt="1">+</button></div></div><label>Cost price per pair (৳, optional — only you can see it)</label><input id="lcost" inputmode="decimal" value="${esc(LZ.cost)}">`;
  $('lzbk').hidden=s===1;$('lzn').textContent=s===4?'Add to stock':'Next';$('lzn').disabled=s===1&&!LZ.q}
 function openLens(){if(!isOwner)return;lzReset();history.pushState({v:cur,sheet:1},'');lzOn=true;$('lz').classList.add('on');$('scrim').classList.add('on');lzRender()}
 function closeLens(){$('lz').classList.remove('on');$('scrim').classList.remove('on');lzOn=false;if(history.state&&history.state.sheet){skipPop=1;history.back()}}
 function lzAdd(){const key=lensKey(),name=lensName(),size=lensPower(),q=LZ.qty,cost=parseFloat(LZ.cost)||0;
- cloud.addLens(key,{name,size,lens:{q:LZ.q,b:LZ.b,x:LZ.x,d:LZ.d,sph:LZ.sph,cyl:LZ.cyl,ax:LZ.cyl?LZ.ax:0,add:LZ.d==='SV'?0:LZ.add}},q,cost).catch(x=>toast('Not saved: '+(x.code||x.message)));
+ cloud.addLens(key,{name,size,lens:{q:LZ.q,b:LZ.b,x:LZ.x,d:LZ.d,sph:LZ.sph,cyl:LZ.cyl,ax:LZ.cyl?LZ.ax:0,add:['BF','PG'].includes(LZ.d)?LZ.add:0}},q,cost).catch(x=>toast('Not saved: '+(x.code||x.message)));
  closeLens();ring();toast(name+' · '+size+' → +'+q+' pair'+(q>1?'s':''))}
 $('lz').onclick=e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.lq){LZ.q=t.dataset.lq;LZ.step=2}
@@ -622,17 +624,23 @@ $('lz').onclick=e=>{const t=e.target.closest('button');if(!t)return;
 $('lz').addEventListener('input',e=>{if(e.target.id==='lax')LZ.ax=Math.max(0,Math.min(180,parseInt(e.target.value)||0));if(e.target.id==='lcost')LZ.cost=e.target.value});
 $('lensAdd').onclick=openLens;
 function renderLens(){const q=($('lensSearch').value||'').trim().toLowerCase().replace(/−/g,'-'),all=items.filter(i=>i.cat==='Lens');
- const L=all.filter(i=>(lensF==='all'||(i.lens&&i.lens.q===lensF))&&(!q||(i.name+' '+i.size).toLowerCase().includes(q))).sort((a,b)=>String(a.lens&&a.lens.q).localeCompare(String(b.lens&&b.lens.q))||((a.lens?a.lens.sph:0)-(b.lens?b.lens.sph:0))||((a.lens?a.lens.cyl:0)-(b.lens?b.lens.cyl:0)));
+ const qualityMatch=i=>lensF==='all'||(i.lens&&i.lens.q===lensF);
+ const itemDesign=i=>i.lens?(i.lens.d==='SV'&&Number(i.lens.cyl)!==0?'CY':i.lens.d):'';
+ const designMatch=i=>lensD==='all'||itemDesign(i)===lensD;
+ const L=all.filter(i=>qualityMatch(i)&&designMatch(i)&&(!q||(i.name+' '+i.size+' '+(i.lens?i.lens.d:'')).toLowerCase().includes(q))).sort((a,b)=>String(a.lens&&a.lens.q).localeCompare(String(b.lens&&b.lens.q))||String(a.lens&&a.lens.d).localeCompare(String(b.lens&&b.lens.d))||((a.lens?a.lens.sph:0)-(b.lens?b.lens.sph:0))||((a.lens?a.lens.cyl:0)-(b.lens?b.lens.cyl:0)));
  $('lensTot').textContent=all.reduce((a,i)=>a+i.qty,0)+' pairs · '+all.filter(i=>i.qty<=LOW).length+' low or out';
- $('lensChips').innerHTML=`<button class="${lensF==='all'?'on':''}" data-lf="all">All</button>`+LQ.map(([c,t])=>`<button class="${lensF===c?'on':''}" data-lf="${c}">${t.replace(' (Clear)','').replace(' (Hard Multi-Coat)','').replace(' (branded photochromic)','').replace('Coating','Coat')}</button>`).join('');
+ $('lensChips').innerHTML=`<button class="${lensF==='all'?'on':''}" data-lf="all">All</button>`+LQ.map(([c,t])=>`<button class="${lensF===c?'on':''}" data-lf="${c}">${t.replace(' (Clear)','').replace(' (Hard Multi-Coat)','').replace('Coating','Coat')}</button>`).join('');
+ const designRow=$('lensDesignChips');
+ designRow.hidden=lensF==='all';
+ designRow.innerHTML=lensF==='all'?'':`<button class="${lensD==='all'?'on':''}" data-ld="all">All designs</button>`+LD.filter(([c])=>c!=='PG').map(([c,t])=>`<button class="${lensD===c?'on':''}" data-ld="${c}">${t}</button>`).join('');
  const C={in:['In stock','#15803D','#E7F6EC'],low:['Low','#B45309','#FEF3C7'],out:['Out','#B91C1C','#FEE2E2']};
- $('lensList').innerHTML=L.map(i=>{const k=i.qty<=0?'out':i.qty<=LOW?'low':'in',c=C[k];
-  return `<div class="icard" data-lk="${esc(i.serial)}"><span class="ico"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span><div class="imid"><div class="in"><b>${esc(i.name)}</b><span class="chip" style="color:${c[1]};background:${c[2]}">${c[0]}</span></div><div class="sm">${esc(i.size)}</div></div><div class="iq"><div class="qn">${i.qty}</div><div class="qb"><button data-lm="1">−</button><button data-lplus="1">+</button><button data-lsell="1" style="width:auto;padding:0 10px;background:var(--teal);color:#fff;font-size:13px">Sell</button></div></div></div>`}).join('')||'<div class="sm" style="padding:14px">No lens yet. Tap “Add lens”.</div>'}
+ $('lensList').innerHTML=L.map(i=>{const k=i.qty<=0?'out':i.qty<=LOW?'low':'in',c=C[k],di=itemDesign(i),d=di?((LD.find(x=>x[0]===di)||[di,di])[1]):'';
+  return `<div class="icard" data-lk="${esc(i.serial)}"><span class="ico"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span><div class="imid"><div class="in"><b>${esc(i.name)}</b><span class="chip" style="color:${c[1]};background:${c[2]}">${c[0]}</span></div><div class="sm">${esc(i.size)}${d?' · '+esc(d):''}</div></div><div class="iq"><div class="qn">${i.qty}</div><div class="qb"><button data-lm="1">−</button><button data-lplus="1">+</button><button data-lsell="1" style="width:auto;padding:0 10px;background:var(--teal);color:#fff;font-size:13px">Sell</button></div></div></div>`}).join('')||'<div class="sm" style="padding:14px">No lens found for this filter. Try another design or quality.</div>'}
 $('lensList').onclick=e=>{const c=e.target.closest('[data-lk]'),b=e.target.closest('button');if(!c||!b)return;const k=c.dataset.lk,it=items.find(i=>i.serial===k);if(!it)return;
  if(b.dataset.lsell){if(it.qty<=0)return toast('⚠ Out of stock');setMode('minus');openSheet(k,'')}
  else if(b.dataset.lplus){if(isOwner)cloud.add(k,it.name,it.size).catch(x=>toast('Not saved: '+x.code))}
  else if(b.dataset.lm){if(it.qty<=0)return toast('⚠ Already 0');cloud.sell(k,null).catch(x=>toast('Not saved: '+x.code))}};
-$('lensChips').onclick=e=>{const b=e.target.closest('[data-lf]');if(b){lensF=b.dataset.lf;renderLens()}};$('lensSearch').oninput=renderLens;
+$('lensChips').onclick=e=>{const b=e.target.closest('[data-lf]');if(b){lensF=b.dataset.lf;lensD='all';renderLens()}};$('lensDesignChips').onclick=e=>{const b=e.target.closest('[data-ld]');if(b){lensD=b.dataset.ld;renderLens()}};$('lensSearch').oninput=renderLens;
 
 /* ===== 8d. FIREBASE: login, roles, shared data ===== */
 const firebaseConfig={apiKey:"AIzaSyB8Yi0MoZ-Ijwa9SpkT2NOHaMBjkG1oGgg",authDomain:"eye-land-stock.firebaseapp.com",projectId:"eye-land-stock",storageBucket:"eye-land-stock.firebasestorage.app",messagingSenderId:"1081916594476",appId:"1:1081916594476:web:a2a25e6a414a9e88bcb489"};
