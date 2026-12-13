@@ -168,6 +168,28 @@ body.staff .owneronly,body.staff #lensList [data-lplus]{display:none!important}
 .lg{font-size:12px;font-weight:700;color:#5B6B68;margin:12px 0 6px}.lchs{display:flex;flex-wrap:wrap;gap:8px}.lch{height:44px;padding:0 14px;border-radius:12px;border:1.5px solid #E3EAE8;background:#fff;color:var(--ink);box-shadow:none;font-size:13px}.lch.on{background:var(--teal);color:#fff;border-color:var(--teal)}
 .lst{margin-bottom:14px}.lsl{font-weight:700;font-size:14px}.lsv{font-size:30px;font-weight:800;margin:4px 0}.lsb{display:flex;gap:8px;align-items:center}.lsb button{flex:1;height:46px;border-radius:12px;background:#E8EFF2;color:var(--ink);box-shadow:none;font-size:14px;padding:0}
 .lsum{background:#F7F0B0;border-radius:16px;padding:14px;margin-bottom:14px;font-size:16px}.lzf{position:sticky;bottom:0;background:#fff;padding:10px 0 4px;margin-top:10px}
+
+/* ===== 16. PROFESSIONAL MORE MENU + COMPACT TOAST ===== */
+#p-more .morebox{padding:18px 16px 16px;border-radius:22px;background:#fff;border:1px solid #e5eceb;box-shadow:0 8px 24px rgba(15,45,48,.055)}
+#p-more .morehead{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 12px}
+#p-more .morehead b{font-size:20px;letter-spacing:-.3px;color:#132b2b}
+#p-more .morehead span{font-size:12px;color:#829492}
+#p-more .mrow{display:flex;align-items:center;gap:12px;min-height:68px;padding:10px 12px;margin:0 0 8px;border:1px solid #edf1f0;border-radius:16px;background:#fbfdfd;color:#183333;text-align:left;box-shadow:none;transition:background .2s,border-color .2s,transform .2s}
+#p-more .mrow:last-child{margin-bottom:0}
+#p-more .mrow:active{transform:scale(.985);background:#eef7f6}
+#p-more .moreico{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:13px;background:#e4f2f0;color:#08766f;font-size:21px;font-weight:750}
+#p-more .morecopy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+#p-more .morecopy strong{font-size:14px;font-weight:700;line-height:1.25;color:#173333}
+#p-more .morecopy small{font-size:11px;font-weight:400;line-height:1.35;color:#7a8c8b;white-space:normal}
+#p-more .morechev{font-size:24px;line-height:1;color:#9aacab;padding:0 3px}
+#p-more .morelogout{margin-top:12px;background:#fff8f8;border-color:#f7dddd}
+#p-more .morelogout .moreico{background:#fde8e8;color:#d33b50}
+#p-more .morelogout .morecopy strong{color:#bd3448}
+#p-more .morelogout .morechev{color:#d58b94}
+#toast{left:50%;right:auto;width:max-content;max-width:min( calc(100vw - 40px), 340px);bottom:calc(112px + env(safe-area-inset-bottom));padding:10px 15px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(15,23,42,.96);box-shadow:0 8px 24px rgba(15,23,42,.2);font-size:13px;line-height:1.35;font-weight:500;text-align:center;white-space:normal;transform:translate(-50%,150%);opacity:0;transition:transform .28s var(--ease),opacity .22s}
+#toast.on{transform:translate(-50%,0);opacity:1}
+@media(max-width:380px){#p-more .mrow{min-height:64px;padding:9px;gap:10px}#p-more .moreico{width:38px;height:38px}#p-more .morecopy small{font-size:10px}}
+
 </style></head><body class="">
 <div id="bub"></div>
 <div id="boot" style="position:fixed;inset:0;z-index:90;background:#f7f9fb;display:flex;align-items:center;justify-content:center;font-weight:700;color:#51707b">EYE LAND · Loading…</div>
@@ -225,8 +247,14 @@ body.staff .owneronly,body.staff #lensList [data-lplus]{display:none!important}
     <div class="box"><b>Today's cash book</b><div id="hpay" style="margin-top:6px"></div></div>
     <div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><b>Sales this week</b><span class="sm" id="hweek"></span></div><div id="hchart" class="hchart"></div></div>
   </div>
-  <div id="p-more" hidden><div class="box"><b>More</b>
-    <button class="g rip mrow" data-go="lens">👓 Lens stock (power, quality)</button><button class="g rip mrow" data-go="dues">💰 Dues (customers who owe)</button><button class="g rip mrow" data-go="rep">📊 Sales report</button><button class="g rip mrow" data-go="adm">⚙ Admin: staff, activity log</button><button class="g rip mrow" data-go="bk">💾 Backup file</button><button class="g rip mrow" data-go="chg">🔑 Change password (email link)</button><button class="r rip mrow" data-go="lo">Log Out</button></div></div>
+  <div id="p-more" hidden><div class="box morebox"><div class="morehead"><b>More</b><span>Tools &amp; settings</span></div>
+    <button class="g rip mrow" data-go="lens"><span class="moreico">◉</span><span class="morecopy"><strong>Lens stock</strong><small>Manage lens power and quality</small></span><span class="morechev">›</span></button>
+    <button class="g rip mrow" data-go="dues"><span class="moreico">৳</span><span class="morecopy"><strong>Customer dues</strong><small>View customers with outstanding balances</small></span><span class="morechev">›</span></button>
+    <button class="g rip mrow" data-go="rep"><span class="moreico">▥</span><span class="morecopy"><strong>Sales report</strong><small>Review sales and business performance</small></span><span class="morechev">›</span></button>
+    <button class="g rip mrow" data-go="adm"><span class="moreico">⚙</span><span class="morecopy"><strong>Administration</strong><small>Staff accounts and activity log</small></span><span class="morechev">›</span></button>
+    <button class="g rip mrow" data-go="bk"><span class="moreico">↓</span><span class="morecopy"><strong>Backup data</strong><small>Download a copy of your shop data</small></span><span class="morechev">›</span></button>
+    <button class="g rip mrow" data-go="chg"><span class="moreico">⌑</span><span class="morecopy"><strong>Change password</strong><small>Receive a password reset link by email</small></span><span class="morechev">›</span></button>
+    <button class="rip mrow morelogout" data-go="lo"><span class="moreico">↪</span><span class="morecopy"><strong>Log out</strong><small>Sign out of your account</small></span><span class="morechev">›</span></button></div></div>
   <div id="p-scan">
     <div class="seg modeseg"><button class="a rip" data-m="add">＋ Add stock</button><button class="m rip" data-m="minus">− Sell</button></div>
     <div id="camcard">
@@ -291,7 +319,7 @@ const hash=s=>{let h=5381;for(const c of s)h=(h*33)^c.charCodeAt(0);return(h>>>0
 const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,''),now=()=>new Date().toLocaleString();
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const save=()=>{try{LS.setItem('el.map',JSON.stringify(map))}catch(e){toast('Storage blocked/full!')}};
-let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
+let tt;function toast(m){const t=$('toast');clearTimeout(tt);t.classList.remove('on');t.textContent=m;requestAnimationFrame(()=>t.classList.add('on'));tt=setTimeout(()=>{t.classList.remove('on')},2200)}
 function ring(){const r=document.createElement('div');r.className='ring';document.body.appendChild(r);setTimeout(()=>r.remove(),950);if(navigator.vibrate)navigator.vibrate(40);
  for(let i=0;i<8;i++){const b=document.createElement('i'),a=Math.random()*6.28,d=60+Math.random()*90,z=8+Math.random()*10;b.className='bb';b.style.cssText=`--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d-40}px;width:${z}px;height:${z}px`;document.body.appendChild(b);setTimeout(()=>b.remove(),1000)}}
 // bubbles
