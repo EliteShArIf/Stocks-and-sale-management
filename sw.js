@@ -1,5 +1,5 @@
 
-const C = 'eyeland-v16';
+const C = 'eyeland-v17';
 
 self.addEventListener('install', e => {
   e.waitUntil(
